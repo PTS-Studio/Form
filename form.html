@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="ui.css">
+    <title>Тест</title>
+</head>
+<body>
+    <div class="test-container" id="appContainer">
+        <!-- Прогресс -->
+        <div class="progress-area" id="progressArea">
+            <div id="dayMap" class="day-map"></div>
+            <span class="progress-text" id="progressText">Вопрос 1 / 29</span>
+            <div class="progress-bar-bg">
+                <div class="progress-bar-fill" id="progressFill" style="width: 0%;"></div>
+            </div>
+        </div>
+
+        <!-- Экран вопроса -->
+        <div id="questionScreen">
+            <h2 class="question-title" id="questionTitle"></h2>
+            <div id="dynamicContent"></div>
+            <div class="navigation">
+                <button class="btn btn-back" id="backBtn" disabled>← Назад</button>
+                <button class="btn btn-next" id="nextBtn" disabled>Далее →</button>
+            </div>
+        </div>
+
+        <!-- Экран результатов -->
+        <div id="resultScreen" class="result-screen hidden">
+            <div class="result-title">Результат</div>
+            <div class="result-subtitle" id="resultSubtitle"></div>
+            <div class="result-content">
+                <div class="radar-wrapper" id="radarWrapper"></div>
+                <div class="result-details" id="resultDetails"></div>
+            </div>
+            <div class="navigation" style="justify-content: center; margin-top: 2rem;">
+                <button class="btn btn-back" id="restartBtn">Пройти заново</button>
+            </div>
+        </div>
+    </div>
+    <script src="form.js"></script>
+</body>
+</html>
