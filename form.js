@@ -281,7 +281,6 @@
             dayMapEl.appendChild(node);
         });
 
-        // Плавная прокрутка к активной точке на мобильных экранах
         setTimeout(() => {
             const activeNode = dayMapEl.querySelector('.map-node.active');
             if (activeNode && dayMapEl.scrollWidth > dayMapEl.clientWidth) {
@@ -319,7 +318,6 @@
     function renderCardQuestion(flowIndex) {
         const realQIndex = dayFlowOrder[flowIndex];
         const qData = cardQuestions[realQIndex];
-        const locObj = locations.find(l => l.id === qData.location);
 
         renderDayMap(qData.location);
 
@@ -484,7 +482,7 @@
         }
     }
 
-    // ==================== РАДАР (С ВЫДЕЛЕНИЕМ ДОМИНИРУЮЩЕЙ ЧЕРТЫ) ====================
+    // ==================== РАДАР (БЕЗ ПРОЦЕНТОВ) ====================
     function buildRadarData() {
         const normCard = (idx) => {
             const a = cardAnswers[idx];
@@ -514,7 +512,6 @@
         const N = data.length;
         const isMobile = window.innerWidth <= 600;
 
-        // Увеличиваем внутренний холст с запасом по краям, чтобы длинные подписи не обрезались на телефоне
         const size = isMobile ? 540 : 520;
         const cx = size / 2;
         const cy = size / 2;
@@ -540,9 +537,6 @@
         const dataPts = [];
         const dots = [];
         for (let i = 0; i < N; i++) {
-            // Преобразуем 0..1 в радиус от центра:
-            // Чтобы было наглядно, от 0.25 (выражен левый полюс) до 0.95 (выражен правый полюс)
-            // Или используем "силу выраженности" от центра (0.5 = 0.55 радиуса, крайние = 0.95 радиуса)
             const rawVal = data[i].value;
             const visualRadiusFactor = 0.2 + rawVal * 0.75;
             const [x, y] = pt(i, radius * visualRadiusFactor);
@@ -566,21 +560,17 @@
             const leftIsDominant = val < 0.45;
             const rightIsDominant = val > 0.55;
 
-            // Формируем двухстрочную или выделенную подпись:
-            // Доминирующая черта пишется крупно, ярко и с акцентом, противоположная — приглушенно
             let dominantText = '';
             let subText = '';
 
             if (leftIsDominant) {
-                const pct = Math.round((1 - val) * 100);
-                dominantText = `★ ${data[i].leftLabel} (${pct}%)`;
+                dominantText = `★ ${data[i].leftLabel}`;
                 subText = `vs ${data[i].rightLabel}`;
             } else if (rightIsDominant) {
-                const pct = Math.round(val * 100);
-                dominantText = `★ ${data[i].rightLabel} (${pct}%)`;
+                dominantText = `★ ${data[i].rightLabel}`;
                 subText = `vs ${data[i].leftLabel}`;
             } else {
-                dominantText = `⚖️ Баланс (50%)`;
+                dominantText = `⚖️ Баланс`;
                 subText = `${data[i].leftLabel} / ${data[i].rightLabel}`;
             }
 
@@ -596,131 +586,105 @@
         radarWrapper.innerHTML = `<svg class="radar-svg" viewBox="0 0 ${size} ${size}" xmlns="http://www.w3.org/2000/svg">${grid}${axes}${shape}${dots.join('')}${labels}</svg>`;
     }
 
-    // Перерисовка радара при повороте экрана телефона
     window.addEventListener('resize', () => {
         if (!resultScreen.classList.contains('hidden')) {
             drawRadar();
         }
     });
 
-    // ==================== ГЕНЕРАЦИЯ ПЕРСОНАЛЬНЫХ РЕКОМЕНДАЦИЙ ====================
+    // ==================== РЕКОМЕНДАЦИИ ====================
     function buildRecommendations() {
         const recs = [];
 
-        // 0: Люди (left) / Техника (right)
         if (cardAnswers[0] === 'right') {
             recs.push({
-                icon: '',
                 title: 'Живое общение и нетворкинг',
                 text: 'Ты больше сфокусирован на себе. Если чувствуешь нехватку общения, попробуй участвовать в общественных мероприятиях или неформальных встречах команд.'
             });
         } else if (cardAnswers[0] === 'left') {
             recs.push({
-                icon: '',
                 title: 'Защита от эмоционального выгорания',
                 text: 'Постоянный контакт с людьми забирает много энергии. Выделяй в расписании хотя бы 30–60 минут в день на тишину без звонков и переписок.'
             });
         }
-        // 1: Физический труд (left) / Сидячая работа (right)
         if (cardAnswers[1] === 'right') {
             recs.push({
-                icon: '',
                 title: 'Движение и свежий воздух',
                 text: 'При сидячем формате работы обязательно выходи на свежий воздух во время обеда или после смены и делай короткую разминку каждые 1,5–2 часа.'
             });
         } else if (cardAnswers[1] === 'left') {
             recs.push({
-                icon: '',
                 title: 'Восстановление физических сил',
                 text: 'Активный труд на ногах требует качественного отдыха — следи за режимом сна и чередуй физическую нагрузку со спокойным восстановлением.'
             });
         }
 
-        // 2: Технологический фронтир (left) / Цифровой детокс, ручной труд (right)
         if (cardAnswers[2] === 'left') {
             recs.push({
-                icon: '',
                 title: 'Регулярный цифровой детокс',
                 text: 'Работа на острие технологий и постоянное освоение новых инструментов перегружают внимание. Устраивай вечера или выходные без экранов, уведомлений и новостных каналов.'
             });
         } else if (cardAnswers[2] === 'right') {
             recs.push({
-                icon: '',
                 title: 'Точечная автоматизация рутины',
                 text: 'Классический и ручной подход дает глубокий контроль, но попробуй делегировать пару самых скучных повторяющихся задач нейросети или шаблонам — это освободит время.'
             });
         }
 
-        // 3: Креатив (left) / Рутина (right)
         if (cardAnswers[3] === 'left') {
             recs.push({
-                icon: '',
                 title: 'Якоря структуры в творчестве',
                 text: 'Креативный поток легко уводит в расфокус. Фиксируй идеи в одном месте и ставь себе понятные дедлайны для черновиков.'
             });
         } else if (cardAnswers[3] === 'right') {
             recs.push({
-                icon: '',
                 title: 'Глоток новизны',
                 text: 'Четкие процессы дают стабильность, но могут притуплять интерес. Раз в неделю бери одну небольшую экспериментальную задачу вне привычного шаблона.'
             });
         }
 
-        // 4: Свободный график (left) / Стабильность (right)
         if (cardAnswers[4] === 'left') {
             recs.push({
-                icon: '',
                 title: 'Границы между работой и отдыхом',
                 text: 'При свободном графике работа часто расползается на весь день. Определи для себя четкий час, после которого ты закрываешь рабочие чаты.'
             });
         }
 
-        // 6: Инициативность, руководство (left) / Исполнительность (right)
         if (cardAnswers[6] === 'left') {
             recs.push({
-                icon: '',
                 title: 'Делегирование без гиперконтроля',
                 text: 'Ты готов брать ответственность в кризис, но не тащи всё на себе — доверяй коллегам их участки работы и чаще спрашивай их идеи.'
             });
         } else if (cardAnswers[6] === 'right') {
             recs.push({
-                icon: '',
                 title: 'Маленькие шаги к инициативе',
                 text: 'Тебе комфортнее в понятной зоне ответственности, но не бойся предлагать улучшения в своем участке — твой взгляд изнутри очень ценен для команды.'
             });
         }
 
-        // 7: Духовное развитие (left) / Карьера (right)
         if (cardAnswers[7] === 'right') {
             recs.push({
-                icon: '',
                 title: 'Баланс амбиций и личного ресурса',
                 text: 'Фокус на карьерном росте дает отличные результаты, но не откладывай личные интересы и отдых «на потом», чтобы сохранить темп вдолгую.'
             });
         }
 
-        // 8: Мастерство (left) / Продуктивность (right)
         if (cardAnswers[8] === 'left') {
             recs.push({
-                icon: '',
                 title: 'Правило «достаточно хорошо»',
                 text: 'Стремление к идеалу делает твою работу штучной, но в рядовых задачах вовремя останавливай доработки, чтобы не выгорать из-за мелочей.'
             });
         }
 
-        // 14 & 15: Одиночка (left) / Команда (right)
         if (cardAnswers[14] === 'left' && cardAnswers[15] === 'left') {
             recs.push({
-                icon: '',
                 title: 'Синхронизация с окружением',
                 text: 'Ты максимально эффективен в автономном режиме. Чтобы не выпадать из контекста, периодически делись промежуточными результатами с коллегами или участвуй в общих встречах.'
             });
         }
 
-        // Если ответов было мало и список пуст — даем базовый совет
         if (recs.length === 0) {
             recs.push({
-                icon: '',
                 title: 'Сохраняй свой баланс',
                 text: 'Твои ответы показывают гибкость и умение адаптироваться под разные задачи. Продолжай прислушиваться к своему состоянию и чередовать нагрузку с отдыхом.'
             });
@@ -736,7 +700,6 @@
         if (dayMapEl) dayMapEl.classList.add('hidden');
         resultScreen.classList.remove('hidden');
 
-        // Скрываем подзаголовок с подсчетом "Карточки дня: 17/17 · Шкалы среды: 9/9"
         if (resultSubtitle) {
             resultSubtitle.textContent = '';
             resultSubtitle.classList.add('hidden');
@@ -746,20 +709,20 @@
 
         let html = '';
 
-        // 1. Блок персональных рекомендаций
+        // 1. Рекомендации
         const recs = buildRecommendations();
         html += `<div><div class="result-section-title">Рекомендации для тебя</div>`;
         recs.forEach((r) => {
             html += `
                 <div class="result-row" style="flex-direction: column; align-items: flex-start; gap: 0.3rem; padding: 0.75rem 0;">
-                    <div style="font-weight: 700; color: #173e52; font-size: 0.98rem;">${r.icon} ${r.title}</div>
+                    <div style="font-weight: 700; color: #173e52; font-size: 0.98rem;">${r.title}</div>
                     <div style="color: #4a6579; font-size: 0.9rem; line-height: 1.45;">${r.text}</div>
                 </div>
             `;
         });
         html += `</div>`;
 
-        // 2. Таблица выраженных черт (без заголовка "Твой профиль")
+        // 2. Ключевые черты (БЕЗ ПРОЦЕНТОВ)
         html += `<div><div class="result-section-title">Ключевые черты</div>`;
         const radarData = buildRadarData();
         radarData.forEach((d) => {
@@ -769,15 +732,13 @@
             let rightStyle = 'color: #6b8698;';
 
             if (val < 0.45) {
-                const pct = Math.round((1 - val) * 100);
-                badgeText = `${d.leftLabel} (${pct}%)`;
+                badgeText = d.leftLabel;
                 leftStyle = 'font-weight: 700; color: #173e52; text-decoration: underline;';
             } else if (val > 0.55) {
-                const pct = Math.round(val * 100);
-                badgeText = `${d.rightLabel} (${pct}%)`;
+                badgeText = d.rightLabel;
                 rightStyle = 'font-weight: 700; color: #173e52; text-decoration: underline;';
             } else {
-                badgeText = 'Баланс (50/50)';
+                badgeText = 'Баланс';
             }
 
             html += `
@@ -791,7 +752,7 @@
         });
         html += `</div>`;
 
-        // 3. Шкалы среды
+        // 3. Шкалы
         html += `<div><div class="result-section-title">Шкалы</div>`;
         sliderQuestions.forEach((q, idx) => {
             const val = sliderAnswers[idx];
